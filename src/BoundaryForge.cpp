@@ -109,11 +109,18 @@ static DWORD WINAPI PipelineThread(LPVOID) {
     if (slash) *slash = 0;
     wcscat_s(repak, L"\\repak.exe");
 
+    // auto-locate Paks: <GameRoot>/ProjectBoundary/Content/Paks/*.pak
+    std::wstring paksDir = std::wstring(pakDir) + L"\\ProjectBoundary\\Content\\Paks";
+    if (GetFileAttributesW(paksDir.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        // fallback: try direct path
+        paksDir = std::wstring(pakDir) + L"\\Content\\Paks";
+    }
+
     std::wstring unpackDir = std::wstring(outRoot) + L"\\unpacked";
     CreateDirectoryW(unpackDir.c_str(), nullptr);
     WIN32_FIND_DATAW fd;
     wchar_t search[MAX_PATH];
-    swprintf_s(search, L"%s\\*.pak", pakDir);
+    swprintf_s(search, L"%s\\*.pak", paksDir.c_str());
     HANDLE h = FindFirstFileW(search, &fd);
     if (h == INVALID_HANDLE_VALUE) {
         AppendLog(L"[ERROR] no .pak files found in %s", pakDir);
@@ -187,7 +194,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             hwnd, nullptr, nullptr, nullptr);
 
         // pak row
-        CreateWindowW(L"STATIC", L"游戏 pak 目录:",
+        CreateWindowW(L"STATIC", L"游戏本体目录:",
             WS_CHILD | WS_VISIBLE, 24, 72, 120, 20, hwnd, nullptr, nullptr, nullptr);
         g_pakEdit = CreateWindowW(L"EDIT", L"",
             WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL,
